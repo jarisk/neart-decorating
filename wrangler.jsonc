@@ -1,0 +1,24 @@
+// Cloudflare settings for the neartdecorating.co.uk website.
+// The site's pages are served as static files from this folder. Only /api/* runs the
+// Worker in worker/index.js, which handles the quote forms (POST /api/enquiry).
+{
+  "name": "neart-decorating",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  // Sends the enquiry emails. Without "allowed_*" settings it can send to any verified
+  // destination address in the account; the inbox is the ENQUIRY_EMAIL secret.
+  "send_email": [{ "name": "EMAIL" }],
+  "vars": {
+    "SITE_NAME": "Neart Decorating",
+    "FROM_EMAIL": "enquiries@neartdecorating.co.uk",
+    "PHONE": "029 2168 0320"
+  },
+  "observability": { "enabled": true }
+}
