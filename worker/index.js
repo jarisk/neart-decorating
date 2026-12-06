@@ -7,7 +7,7 @@
  * POST /api/enquiry — the quote forms post here:
  *   1. checks the Cloudflare Turnstile token, which keeps bots out;
  *   2. emails the enquiry to ENQUIRY_EMAIL through Cloudflare Email Service;
- *   3. sends the visitor to /thank-you/ (the same page Basin used to show).
+ *   3. sends the visitor to the thank-you page (the same page Basin used to show).
  *
  * WhatConverts reads the form in the visitor's browser before it is sent, so it records
  * every enquiry whatever happens here. That is why a failed email still thanks the visitor:
@@ -16,7 +16,7 @@
  * Settings, in the Worker's "Variables and Secrets" in Cloudflare:
  *   TURNSTILE_SECRET  secret  Turnstile widget's secret key
  *   ENQUIRY_EMAIL     secret  inbox that receives enquiries (a verified destination address)
- * and in wrangler.jsonc: SITE_NAME, FROM_EMAIL, PHONE.
+ * and in wrangler.jsonc: SITE_NAME, FROM_EMAIL, PHONE, and THANK_YOU_PATH (default /thank-you/).
  */
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -31,6 +31,7 @@ const FIELDS = [
   ["project_scope", "Type of work", 80],
   ["message", "Project details", 5000],
   ["source_page", "Sent from page", 200],
+  ["page", "Sent from page", 200],
 ];
 
 export default {
@@ -52,21 +53,22 @@ export async function handleEnquiry(request, env, url) {
   for (const [field, , max] of FIELDS) {
     data[field] = clean(form.get(field), max);
   }
-  const backTo = safePath(data.source_page);
+  const backTo = safePath(data.source_page) || refererPath(request, url) || "/";
   if (!data.name || (!data.phone && !data.email)) return problemPage(env, backTo, 400);
 
   const check = await checkTurnstile(form.get("cf-turnstile-response"), request, env);
   if (check === "failed") {
-    console.warn("Enquiry rejected: Turnstile check failed", { page: data.source_page });
+    console.warn("Enquiry rejected: Turnstile check failed", { page: data.source_page || data.page });
     return problemPage(env, backTo, 403);
   }
 
   try {
     await sendEmail(env, data, check, url.hostname);
   } catch (error) {
-    console.error("Enquiry email not sent", { code: error && error.code, message: error && error.message, page: data.source_page });
+    console.error("Enquiry email not sent", { code: error && error.code, message: error && error.message, page: data.source_page || data.page });
   }
-  return Response.redirect(new URL("/thank-you/", url).toString(), 303);
+  const thankYou = safePath(env.THANK_YOU_PATH) || "/thank-you/";
+  return Response.redirect(new URL(thankYou, url).toString(), 303);
 }
 
 async function readForm(request) {
@@ -184,8 +186,19 @@ function oneLine(value) {
   return value.replace(/\s+/g, " ").trim();
 }
 
+// A path on this site such as "/exterior/", or "" if the value isn't one.
 function safePath(value) {
-  return /^\/[A-Za-z0-9\-_/]*$/.test(value || "") && !value.startsWith("//") ? value : "/";
+  return /^\/[A-Za-z0-9\-_/.]*$/.test(value || "") && !value.startsWith("//") && !value.includes("..") ? value : "";
+}
+
+// The page the form was on, from the Referer header, if it is on this site.
+function refererPath(request, url) {
+  try {
+    const referer = new URL(request.headers.get("referer") || "");
+    return referer.origin === url.origin ? safePath(referer.pathname) : "";
+  } catch {
+    return "";
+  }
 }
 
 function looksLikeEmail(value) {
