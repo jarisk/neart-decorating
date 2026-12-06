@@ -15,6 +15,8 @@
   // Sends the enquiry emails. Without "allowed_*" settings it can send to any verified
   // destination address in the account; the inbox is the ENQUIRY_EMAIL secret.
   "send_email": [{ "name": "EMAIL" }],
+  // Keep variables added in the Cloudflare dashboard (e.g. ENQUIRY_EMAIL) when deploying.
+  "keep_vars": true,
   "vars": {
     "SITE_NAME": "Neart Decorating",
     "FROM_EMAIL": "info@neartdecorating.co.uk",
