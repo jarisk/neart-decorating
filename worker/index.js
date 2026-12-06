@@ -56,7 +56,10 @@ export async function handleEnquiry(request, env, url) {
   const backTo = safePath(data.source_page) || refererPath(request, url) || "/";
   if (!data.name || (!data.phone && !data.email)) return problemPage(env, backTo, 400);
 
-  const check = await checkTurnstile(form.get("cf-turnstile-response"), request, env);
+  // The widget names its field "cf-captcha-response" (data-response-field-name) so that
+  // WhatConverts, which skips fields with "captcha" in the name, doesn't record the token.
+  const token = form.get("cf-captcha-response") || form.get("cf-turnstile-response");
+  const check = await checkTurnstile(token, request, env);
   if (check === "failed") {
     console.warn("Enquiry rejected: Turnstile check failed", { page: data.source_page || data.page });
     return problemPage(env, backTo, 403);
