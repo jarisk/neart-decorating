@@ -1,0 +1,10 @@
+# Files in this repo that are not part of the public website.
+.git
+.github
+.wrangler
+.dev.vars
+node_modules
+worker
+wrangler.jsonc
+.assetsignore
+.gitignore
