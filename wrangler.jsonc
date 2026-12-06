@@ -20,5 +20,16 @@
     "FROM_EMAIL": "enquiries@neartdecorating.co.uk",
     "PHONE": "029 2168 0320"
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Settings for branch previews (Cloudflare builds a preview of every branch that
+  // isn't main). Previews get no secrets, so they never send real enquiry emails.
+  "previews": {
+    "vars": {
+      "SITE_NAME": "Neart Decorating",
+      "FROM_EMAIL": "enquiries@neartdecorating.co.uk",
+      "PHONE": "029 2168 0320"
+    },
+    "send_email": [{ "name": "EMAIL" }],
+    "observability": { "enabled": true }
+  }
 }
